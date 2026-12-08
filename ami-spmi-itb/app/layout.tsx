@@ -13,7 +13,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "SPMI ITB AMU UI/UX TEST",
+  title: "SPMI ITB AMI UI/UX TEST",
   description: "A site to see the UI/UX test for SPMI ITB AMI new System",
 };
 
