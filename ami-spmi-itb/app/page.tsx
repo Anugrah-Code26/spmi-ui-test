@@ -824,6 +824,29 @@ export default function App() {
     const avgScore = scoreSum / total;
     const findingsList = allIndicators.filter((i) => i.reconciliation.confirmed_score <= 2);
 
+    // Skor total sementara per Standar (untuk Berita Acara Tahap 1)
+    const perStandardScores: {
+      code: string;
+      name: string;
+      itemCount: number;
+      totalScore: number;
+      avgScore: number;
+    }[] = [];
+    standardGroups.forEach((g) => {
+      g.standards.forEach((s) => {
+        const inds = s.items.flatMap((it) => it.indicators);
+        const sTotal = inds.reduce((acc, ind) => acc + ind.reconciliation.confirmed_score, 0);
+        perStandardScores.push({
+          code: s.code,
+          name: s.name,
+          itemCount: inds.length,
+          totalScore: sTotal,
+          avgScore: inds.length > 0 ? sTotal / inds.length : 0
+        });
+      });
+    });
+    const grandTotalScore = perStandardScores.reduce((acc, s) => acc + s.totalScore, 0);
+
     return {
       total,
       fulfilledCount,
@@ -832,17 +855,19 @@ export default function App() {
       unfulfilledPct,
       categoryCounts,
       avgScore,
+      grandTotalScore,
+      perStandardScores,
       findingsList
     };
-  }, [allItemsFlat, activeStage]);
+  }, [allItemsFlat, activeStage, standardGroups]);
 
-  // Updater Helper
+  // Helper update indikator di dalam standardGroups
   const updateIndicator = (
     indicatorId: number,
     updater: (prev: IndicatorRecord) => IndicatorRecord
   ) => {
-    setStandardGroups((prev) =>
-      prev.map((g) => ({
+    setStandardGroups((groups) =>
+      groups.map((g) => ({
         ...g,
         standards: g.standards.map((s) => ({
           ...s,
@@ -857,7 +882,7 @@ export default function App() {
     );
   };
 
-  // Add/Remove Evidence
+  // Tambah Dokumen Bukti Dukung (Tahap 1 & Tahap 3)
   const handleAddEvidence = (indicatorId: number, isImprovement = false) => {
     const title = (newEvTitle[indicatorId] || '').trim();
     const url = (newEvUrl[indicatorId] || '').trim();
@@ -2145,9 +2170,15 @@ export default function App() {
       {/* MODAL PREVIEW & DOWNLOAD BERITA ACARA (Pie Chart + Tabel + TTD)       */}
       {/* ===================================================================== */}
       {showBaModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4 overflow-y-auto print:bg-white print:p-0">
-          <div className="bg-white rounded-2xl max-w-4xl w-full shadow-2xl border border-slate-200 overflow-hidden my-8 print:shadow-none print:border-none">
-            <div className="px-6 py-4 bg-[#004488] text-white flex items-center justify-between print:hidden">
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4 print:static print:bg-white print:p-0"
+          onClick={() => setShowBaModal(false)}
+        >
+          <div
+            className="bg-white rounded-2xl max-w-4xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden print:max-h-none print:shadow-none print:border-none"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-6 py-4 bg-[#004488] text-white flex items-center justify-between shrink-0 print:hidden">
               <div className="flex items-center gap-2">
                 <FileCheck2 className="w-5 h-5 text-sky-200" />
                 <h3 className="text-sm font-bold">
@@ -2167,121 +2198,381 @@ export default function App() {
                   <Download className="w-3.5 h-3.5" />
                   <span>Download PDF / Cetak</span>
                 </button>
-                <button onClick={() => setShowBaModal(false)} className="text-sky-200 hover:text-white cursor-pointer">
+                <button
+                  onClick={() => setShowBaModal(false)}
+                  aria-label="Tutup Preview"
+                  className="p-1 rounded-lg text-sky-200 hover:text-white hover:bg-white/10 cursor-pointer"
+                >
                   <X className="w-5 h-5" />
                 </button>
               </div>
             </div>
 
-            <div className="p-8 space-y-6 text-slate-800">
+            <div className="p-8 space-y-6 text-slate-800 overflow-y-auto flex-1 print:overflow-visible">
               <div className="text-center border-b-2 border-slate-800 pb-4">
                 <p className="text-xs font-bold uppercase tracking-widest text-slate-500">
                   Institut Teknologi Bandung • Satuan Penjaminan Mutu
                 </p>
                 <h2 className="text-lg font-extrabold mt-1">
-                  BERITA ACARA AUDIT MUTU INTERNAL (AMI)
+                  BERITA ACARA{' '}
+                  {activeStage === 'EVALUASI'
+                    ? 'EVALUASI CAPAIAN STANDAR'
+                    : activeStage === 'PENGENDALIAN'
+                    ? 'PENGENDALIAN (TINDAK LANJUT)'
+                    : 'PENINGKATAN (EVALUASI TINDAK LANJUT)'}
                 </h2>
                 <p className="text-xs text-slate-600 mt-0.5">
-                  Tahap:{' '}
-                  {activeStage === 'EVALUASI'
-                    ? 'Evaluasi Capaian Standar'
-                    : activeStage === 'PENGENDALIAN'
-                    ? 'Pengendalian (Tindak Lanjut)'
-                    : 'Peningkatan (Evaluasi Tindak Lanjut)'}{' '}
-                  • Program Studi Sarjana Teknik Sipil (FTSL)
+                  Audit Mutu Internal (AMI) • Program Studi Sarjana Teknik Sipil (FTSL)
                 </p>
               </div>
 
-              {/* Pie Chart CSS Conic-Gradient + Persentase */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
-                <div className="flex flex-col items-center">
-                  <div
-                    className="w-40 h-40 rounded-full shadow-inner border border-slate-200"
-                    style={{
-                      background: `conic-gradient(#0284c7 0% ${baStats.fulfilledPct}%, #f59e0b ${baStats.fulfilledPct}% 100%)`
-                    }}
-                  />
-                  <div className="flex items-center gap-4 mt-3 text-xs font-semibold">
-                    <span className="inline-flex items-center gap-1.5">
-                      <span className="w-3 h-3 rounded-sm bg-sky-600" />
-                      Memenuhi (Skor 3–4): {baStats.fulfilledPct}%
-                    </span>
-                    <span className="inline-flex items-center gap-1.5">
-                      <span className="w-3 h-3 rounded-sm bg-amber-500" />
-                      Belum (Skor 0–2): {baStats.unfulfilledPct}%
-                    </span>
+              {/* ------------------------------------------------------------- */}
+              {/* KONTEN TAHAP 1: EVALUASI CAPAIAN STANDAR                      */}
+              {/* ------------------------------------------------------------- */}
+              {activeStage === 'EVALUASI' && (
+                <>
+                  {/* Pie Chart + Tabel Rekap Kategori Capaian */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
+                    <div className="flex flex-col items-center">
+                      <div
+                        className="w-40 h-40 rounded-full shadow-inner border border-slate-200"
+                        style={{
+                          background: `conic-gradient(#0284c7 0% ${baStats.fulfilledPct}%, #f59e0b ${baStats.fulfilledPct}% 100%)`
+                        }}
+                      />
+                      <div className="flex flex-wrap justify-center items-center gap-4 mt-3 text-xs font-semibold">
+                        <span className="inline-flex items-center gap-1.5">
+                          <span className="w-3 h-3 rounded-sm bg-sky-600" />
+                          Memenuhi (Skor 3–4): {baStats.fulfilledPct}%
+                        </span>
+                        <span className="inline-flex items-center gap-1.5">
+                          <span className="w-3 h-3 rounded-sm bg-amber-500" />
+                          Belum Memenuhi (Skor 0–2): {baStats.unfulfilledPct}%
+                        </span>
+                      </div>
+                    </div>
+
+                    <table className="w-full text-xs border border-slate-300">
+                      <thead className="bg-slate-100">
+                        <tr>
+                          <th className="p-2 text-left border-b border-slate-300">Kategori Capaian</th>
+                          <th className="p-2 text-center border-b border-slate-300 w-28">Jumlah Butir Standar</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-200">
+                        {[4, 3, 2, 1, 0].map((sc) => (
+                          <tr key={sc}>
+                            <td className="p-2">{getAchievementCategory(sc).label}</td>
+                            <td className="p-2 text-center font-bold">{baStats.categoryCounts[sc]}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
                   </div>
-                </div>
 
-                {/* Tabel Rekap Kategori Capaian */}
-                <table className="w-full text-xs border border-slate-300">
-                  <thead className="bg-slate-100">
-                    <tr>
-                      <th className="p-2 text-left border-b border-slate-300">Kategori Capaian</th>
-                      <th className="p-2 text-center border-b border-slate-300 w-28">Jumlah Butir</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-200">
-                    {[4, 3, 2, 1, 0].map((sc) => (
-                      <tr key={sc}>
-                        <td className="p-2">{getAchievementCategory(sc).label}</td>
-                        <td className="p-2 text-center font-bold">{baStats.categoryCounts[sc]}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                  {/* Tabel Skor Total Sementara per Standar */}
+                  <div className="space-y-2">
+                    <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-700">
+                      Skor Total Sementara per Standar
+                    </h4>
+                    <table className="w-full text-xs border border-slate-300">
+                      <thead className="bg-slate-100">
+                        <tr>
+                          <th className="p-2 text-left border-b border-slate-300">Kode & Nama Standar</th>
+                          <th className="p-2 text-center border-b border-slate-300 w-28">Jumlah Butir</th>
+                          <th className="p-2 text-center border-b border-slate-300 w-36">Skor Total Sementara</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-200">
+                        {baStats.perStandardScores.map((st) => (
+                          <tr key={st.code}>
+                            <td className="p-2">
+                              <strong>{st.code}:</strong> {st.name}
+                            </td>
+                            <td className="p-2 text-center">{st.itemCount}</td>
+                            <td className="p-2 text-center font-bold">{st.totalScore.toFixed(2)}</td>
+                          </tr>
+                        ))}
+                        <tr className="bg-sky-50 font-extrabold">
+                          <td className="p-2 text-[#004488]">Skor Sementara Total Keseluruhan</td>
+                          <td className="p-2 text-center text-[#004488]">{baStats.total}</td>
+                          <td className="p-2 text-center text-[#004488]">
+                            {baStats.grandTotalScore.toFixed(2)} (Rata-rata: {baStats.avgScore.toFixed(2)})
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
 
-              {/* Tabel Temuan (Concern, Weakness, Deficiency) */}
-              <div className="space-y-2">
-                <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-700">
-                  Daftar Temuan (Concern, Weakness, dan Deficiency)
-                </h4>
-                <table className="w-full text-xs border border-slate-300">
-                  <thead className="bg-slate-100">
-                    <tr>
-                      <th className="p-2 border-b border-slate-300 w-10">No.</th>
-                      <th className="p-2 text-left border-b border-slate-300">Kategori Capaian</th>
-                      <th className="p-2 text-left border-b border-slate-300">Butir Standar</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-200">
-                    {baStats.findingsList.map((ind, idx) => (
-                      <tr key={ind.id}>
-                        <td className="p-2 text-center">{idx + 1}</td>
-                        <td className="p-2 font-semibold">{ind.reconciliation.confirmed_category}</td>
-                        <td className="p-2">
-                          <strong>{ind.code}:</strong> {ind.title}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                  {/* Daftar Temuan (Concern, Weakness, Deficiency) */}
+                  <div className="space-y-2">
+                    <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-700">
+                      Daftar Temuan (Concern, Weakness, dan Deficiency)
+                    </h4>
+                    <table className="w-full text-xs border border-slate-300">
+                      <thead className="bg-slate-100">
+                        <tr>
+                          <th className="p-2 border-b border-slate-300 w-10">No.</th>
+                          <th className="p-2 text-left border-b border-slate-300">Kategori Capaian</th>
+                          <th className="p-2 text-left border-b border-slate-300">Butir Standar</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-200">
+                        {baStats.findingsList.map((ind, idx) => (
+                          <tr key={ind.id}>
+                            <td className="p-2 text-center">{idx + 1}</td>
+                            <td className="p-2 font-semibold">{ind.reconciliation.confirmed_category}</td>
+                            <td className="p-2">
+                              <strong>{ind.code}:</strong> {ind.title}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
 
-              {/* Blok Tanda Tangan */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-6 text-center text-xs">
-                <div>
-                  <p className="font-semibold">Auditor 1</p>
-                  <div className="h-14" />
-                  <p className="font-bold underline">Prof. Dr. Hendra Wijaya</p>
-                </div>
-                <div>
-                  <p className="font-semibold">Auditor 2</p>
-                  <div className="h-14" />
-                  <p className="font-bold underline">Dr. Rina Kartika, M.T.</p>
-                </div>
-                <div>
-                  <p className="font-semibold">Ketua Program Studi</p>
-                  <div className="h-14" />
-                  <p className="font-bold underline">Dr. Ir. Budi Santoso</p>
-                </div>
-                <div>
-                  <p className="font-semibold">Dekan Fakultas/Sekolah</p>
-                  <div className="h-14" />
-                  <p className="font-bold underline">Prof. Dr. Ir. Dekan FTSL</p>
-                </div>
-              </div>
+                  {/* Blok Tanda Tangan: 2 Auditor, Kaprodi, Dekan */}
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-6 text-center text-xs">
+                    <div>
+                      <p className="font-semibold">Auditor 1</p>
+                      <div className="h-14" />
+                      <p className="font-bold underline">Prof. Dr. Hendra Wijaya</p>
+                    </div>
+                    <div>
+                      <p className="font-semibold">Auditor 2</p>
+                      <div className="h-14" />
+                      <p className="font-bold underline">Dr. Rina Kartika, M.T.</p>
+                    </div>
+                    <div>
+                      <p className="font-semibold">Ketua Program Studi</p>
+                      <div className="h-14" />
+                      <p className="font-bold underline">Dr. Ir. Budi Santoso</p>
+                    </div>
+                    <div>
+                      <p className="font-semibold">Dekan Fakultas/Sekolah</p>
+                      <div className="h-14" />
+                      <p className="font-bold underline">Prof. Dr. Ir. Dekan FTSL</p>
+                    </div>
+                  </div>
+                </>
+              )}
+
+              {/* ------------------------------------------------------------- */}
+              {/* KONTEN TAHAP 2: PENGENDALIAN (TINDAK LANJUT)                  */}
+              {/* ------------------------------------------------------------- */}
+              {activeStage === 'PENGENDALIAN' && (
+                <>
+                  {/* Tabel 1: Daftar Temuan (Concern, Weakness, Deficiency) */}
+                  <div className="space-y-2">
+                    <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-700">
+                      1. Daftar Standar / Butir Standar dengan Kategori Concern, Weakness, dan Deficiency
+                    </h4>
+                    <table className="w-full text-xs border border-slate-300">
+                      <thead className="bg-slate-100">
+                        <tr>
+                          <th className="p-2 border-b border-slate-300 w-10">No.</th>
+                          <th className="p-2 text-left border-b border-slate-300">Kategori Capaian</th>
+                          <th className="p-2 text-left border-b border-slate-300">Butir Standar</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-200">
+                        {baStats.findingsList.map((ind, idx) => (
+                          <tr key={ind.id}>
+                            <td className="p-2 text-center">{idx + 1}</td>
+                            <td className="p-2 font-semibold">{ind.reconciliation.confirmed_category}</td>
+                            <td className="p-2">
+                              <strong>{ind.code}:</strong> {ind.title}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  {/* Tabel 2: Rekap Rencana Program Perbaikan */}
+                  <div className="space-y-2">
+                    <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-700">
+                      2. Rekap Rencana Program Perbaikan
+                    </h4>
+                    <table className="w-full text-xs border border-slate-300">
+                      <thead className="bg-slate-100">
+                        <tr>
+                          <th className="p-2 border-b border-slate-300 w-10">No.</th>
+                          <th className="p-2 text-left border-b border-slate-300">Temuan / Butir Standar</th>
+                          <th className="p-2 text-left border-b border-slate-300">Rencana Program Perbaikan</th>
+                          <th className="p-2 text-center border-b border-slate-300 w-28">Target Waktu Penyelesaian</th>
+                          <th className="p-2 text-left border-b border-slate-300 w-36">Nama Penanggung Jawab</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-200">
+                        {baStats.findingsList.map((ind, idx) => {
+                          if (ind.rtl_programs.length === 0) {
+                            return (
+                              <tr key={ind.id}>
+                                <td className="p-2 text-center">{idx + 1}</td>
+                                <td className="p-2">
+                                  <strong>{ind.code}:</strong> {ind.title}
+                                </td>
+                                <td className="p-2 text-slate-400 italic" colSpan={3}>
+                                  Belum ada rencana program perbaikan yang diisi.
+                                </td>
+                              </tr>
+                            );
+                          }
+                          return ind.rtl_programs.map((prog, pIdx) => (
+                            <tr key={`${ind.id}-${pIdx}`}>
+                              <td className="p-2 text-center">{pIdx === 0 ? idx + 1 : ''}</td>
+                              <td className="p-2">
+                                {pIdx === 0 ? (
+                                  <>
+                                    <strong>{ind.code}:</strong> {ind.title}
+                                  </>
+                                ) : null}
+                              </td>
+                              <td className="p-2">
+                                <span className="font-bold text-[#005AAB]">[Jangka {prog.term}]</span>{' '}
+                                {prog.detail}
+                              </td>
+                              <td className="p-2 text-center">{prog.target_date}</td>
+                              <td className="p-2">{prog.pic}</td>
+                            </tr>
+                          ));
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  {/* Blok Tanda Tangan: Kaprodi & Dekan saja */}
+                  <div className="grid grid-cols-2 gap-8 pt-6 text-center text-xs max-w-lg mx-auto">
+                    <div>
+                      <p className="font-semibold">Ketua Program Studi</p>
+                      <div className="h-14" />
+                      <p className="font-bold underline">Dr. Ir. Budi Santoso</p>
+                    </div>
+                    <div>
+                      <p className="font-semibold">Dekan Fakultas/Sekolah</p>
+                      <div className="h-14" />
+                      <p className="font-bold underline">Prof. Dr. Ir. Dekan FTSL</p>
+                    </div>
+                  </div>
+                </>
+              )}
+
+              {/* ------------------------------------------------------------- */}
+              {/* KONTEN TAHAP 3: PENINGKATAN (EVALUASI TINDAK LANJUT)          */}
+              {/* ------------------------------------------------------------- */}
+              {activeStage === 'PENINGKATAN' && (
+                <>
+                  {/* Ringkasan Pie Chart Progres Peningkatan */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
+                    <div className="flex flex-col items-center">
+                      <div
+                        className="w-36 h-36 rounded-full shadow-inner border border-slate-200"
+                        style={{
+                          background: `conic-gradient(#0284c7 0% ${baStats.fulfilledPct}%, #f59e0b ${baStats.fulfilledPct}% 100%)`
+                        }}
+                      />
+                      <div className="flex flex-wrap justify-center items-center gap-4 mt-3 text-xs font-semibold">
+                        <span className="inline-flex items-center gap-1.5">
+                          <span className="w-3 h-3 rounded-sm bg-sky-600" />
+                          Memenuhi Final (3–4): {baStats.fulfilledPct}%
+                        </span>
+                        <span className="inline-flex items-center gap-1.5">
+                          <span className="w-3 h-3 rounded-sm bg-amber-500" />
+                          Belum Final (0–2): {baStats.unfulfilledPct}%
+                        </span>
+                      </div>
+                    </div>
+
+                    <table className="w-full text-xs border border-slate-300">
+                      <thead className="bg-slate-100">
+                        <tr>
+                          <th className="p-2 text-left border-b border-slate-300">Kategori Capaian Final</th>
+                          <th className="p-2 text-center border-b border-slate-300 w-24">Jumlah Butir</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-200">
+                        {[4, 3, 2, 1, 0].map((sc) => (
+                          <tr key={sc}>
+                            <td className="p-2">{getAchievementCategory(sc).label}</td>
+                            <td className="p-2 text-center font-bold">{baStats.categoryCounts[sc]}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  {/* Tabel Rekap Evaluasi Tindak Lanjut */}
+                  <div className="space-y-2">
+                    <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-700">
+                      Rekap Hasil Evaluasi Tindak Lanjut (Peningkatan)
+                    </h4>
+                    <table className="w-full text-xs border border-slate-300">
+                      <thead className="bg-slate-100">
+                        <tr>
+                          <th className="p-2 border-b border-slate-300 w-10">No.</th>
+                          <th className="p-2 text-left border-b border-slate-300">Temuan / Butir Standar</th>
+                          <th className="p-2 text-left border-b border-slate-300">Status Penyelesaian Program</th>
+                          <th className="p-2 text-left border-b border-slate-300">Catatan Auditor</th>
+                          <th className="p-2 text-center border-b border-slate-300 w-32">Skor & Kategori Final</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-200">
+                        {baStats.findingsList.map((ind, idx) => {
+                          const finalCat = getAchievementCategory(ind.final_improvement_score);
+                          const statusLabel =
+                            ind.auditor_eval_status === 'SUDAH_SELESAI'
+                              ? 'Sudah selesai'
+                              : ind.auditor_eval_status === 'BELUM_SELESAI'
+                              ? 'Belum selesai'
+                              : ind.auditor_eval_status === 'BELUM_DILAKSANAKAN'
+                              ? 'Belum dilaksanakan'
+                              : 'Bukti belum lengkap atau belum sesuai';
+
+                          return (
+                            <tr key={ind.id}>
+                              <td className="p-2 text-center">{idx + 1}</td>
+                              <td className="p-2">
+                                <strong>{ind.code}:</strong> {ind.title}
+                              </td>
+                              <td className="p-2 font-semibold">{statusLabel}</td>
+                              <td className="p-2 text-slate-600">{ind.auditor_eval_notes || '-'}</td>
+                              <td className="p-2 text-center">
+                                <strong>Skor {ind.final_improvement_score}</strong>
+                                <div className="text-[10px] text-slate-600">{finalCat.shortLabel}</div>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  {/* Blok Tanda Tangan: 2 Auditor, Kaprodi, Dekan */}
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-6 text-center text-xs">
+                    <div>
+                      <p className="font-semibold">Auditor 1</p>
+                      <div className="h-14" />
+                      <p className="font-bold underline">Prof. Dr. Hendra Wijaya</p>
+                    </div>
+                    <div>
+                      <p className="font-semibold">Auditor 2</p>
+                      <div className="h-14" />
+                      <p className="font-bold underline">Dr. Rina Kartika, M.T.</p>
+                    </div>
+                    <div>
+                      <p className="font-semibold">Ketua Program Studi</p>
+                      <div className="h-14" />
+                      <p className="font-bold underline">Dr. Ir. Budi Santoso</p>
+                    </div>
+                    <div>
+                      <p className="font-semibold">Dekan Fakultas/Sekolah</p>
+                      <div className="h-14" />
+                      <p className="font-bold underline">Prof. Dr. Ir. Dekan FTSL</p>
+                    </div>
+                  </div>
+                </>
+              )}
             </div>
           </div>
         </div>
