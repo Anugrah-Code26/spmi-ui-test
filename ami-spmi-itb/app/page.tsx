@@ -556,79 +556,68 @@ const INITIAL_STANDARDS: StandardGroup[] = [
         ]
       },
       {
-        id: 3,
-        code: 'STD-TNA',
-        name: 'Standar Sarana & K3L Laboratorium',
+        id: 4,
+        code: 'STD-PKM',
+        name: 'Standar Pengabdian kepada Masyarakat',
         items: [
           {
-            id: 301,
-            code: 'TNA-01',
-            statement: 'Ketersediaan dokumen standar keselamatan kerja (K3L) dan kalibrasi peralatan laboratorium.',
+            id: 401,
+            code: 'PKM-01',
+            statement:
+              'Program studi melaksanakan kegiatan pengabdian kepada masyarakat yang melibatkan mahasiswa dan berdampak pada penyelesaian masalah mitra.',
             indicators: [
               {
-                id: 3001,
-                code: 'IND-TNA-01.1',
-                title: 'Ketersediaan SOP K3L dan sertifikat kalibrasi aktif',
-                field_type: 'OPTION',
-                unit_label: 'status',
+                id: 4001,
+                code: 'IND-PKM-01.1',
+                title: 'Persentase kegiatan PkM yang melibatkan mahasiswa aktif dan memiliki luaran terdokumentasi',
+                field_type: 'PERCENTAGE',
+                unit_label: '%',
                 is_auto: false,
-                fulfillment_criteria: 'Tersedia dan Terimplementasi',
+                fulfillment_criteria: 'Min 75%',
                 assessment_rubric:
-                  'Skor 4: Tersedia lengkap, terimplementasi & tersertifikasi\nSkor 3: Tersedia dan terimplementasi rutin\nSkor 2: Tersedia namun belum lengkap\nSkor 1: Draf belum disahkan\nSkor 0: Tidak tersedia dokumen SOP K3L',
-                options: [
-                  { option_key: 'OPT_4', label: 'Tersedia lengkap, terimplementasi & tersertifikasi', score_value: 4 },
-                  { option_key: 'OPT_3', label: 'Tersedia dan terimplementasi rutin', score_value: 3 },
-                  { option_key: 'OPT_2', label: 'Tersedia namun belum lengkap', score_value: 2 },
-                  { option_key: 'OPT_1', label: 'Draf belum disahkan', score_value: 1 },
-                  { option_key: 'OPT_0', label: 'Tidak tersedia dokumen SOP K3L', score_value: 0 }
+                  'Skor 4: > 90%\nSkor 3: 75 - 90%\nSkor 2: 50 - 74%\nSkor 1: 25 - 49%\nSkor 0: < 25% atau tidak ada keterlibatan mahasiswa',
+                thresholds: [
+                  { min_value: 90.01, max_value: 100, score: 4, label: '> 90%' },
+                  { min_value: 75, max_value: 90, score: 3, label: '75 - 90%' },
+                  { min_value: 50, max_value: 74.99, score: 2, label: '50 - 74%' },
+                  { min_value: 25, max_value: 49.99, score: 1, label: '25 - 49%' },
+                  { min_value: 0, max_value: 24.99, score: 0, label: '< 25%' }
                 ],
-                auditee_value: 'OPT_3',
-                auditee_narrative: 'SOP K3L telah disahkan dan ditempel di seluruh ruang laboratorium.',
-                auditee_evidences: [
-                  {
-                    id: 'EV-4',
-                    title: 'Dokumen SOP K3L Laboratorium.pdf',
-                    url: 'https://spmi.itb.ac.id/vault/sop-k3l.pdf',
-                    doc_type: 'PDF',
-                    uploaded_at: '18 Des 2026'
-                  }
-                ],
-                is_auditee_submitted: true,
-                auditee_submitted_at: '18 Des 2026, 16:00 WIB',
+                auditee_value: '',
+                auditee_narrative: '',
+                auditee_evidences: [],
+                is_auditee_submitted: false,
                 auditor_1: {
                   auditor_name: 'Prof. Dr. Hendra Wijaya, M.Eng.',
-                  notes: 'Memenuhi standar dengan baik.',
-                  confirmed_score: 3,
-                  confirmed_category: getAchievementCategory(3).label,
-                  is_submitted: true,
-                  submitted_at: '19 Des 2026, 10:45 WIB'
+                  notes: '',
+                  confirmed_score: 0,
+                  confirmed_category: getAchievementCategory(0).label,
+                  is_submitted: false
                 },
                 auditor_2: {
                   auditor_name: 'Dr. Rina Kartika, S.T., M.T.',
-                  notes: 'Sesuai dokumen bukti dukung.',
-                  confirmed_score: 3,
-                  confirmed_category: getAchievementCategory(3).label,
-                  is_submitted: true,
-                  submitted_at: '19 Des 2026, 12:15 WIB'
+                  notes: '',
+                  confirmed_score: 0,
+                  confirmed_category: getAchievementCategory(0).label,
+                  is_submitted: false
                 },
                 reconciliation: {
                   auditor_name: 'Hasil Diskusi Kedua Auditor',
-                  notes: 'Memenuhi standar (Skor 3).',
-                  confirmed_score: 3,
-                  confirmed_category: getAchievementCategory(3).label,
-                  is_submitted: true,
-                  submitted_at: '19 Des 2026, 14:30 WIB'
+                  notes: '',
+                  confirmed_score: 0,
+                  confirmed_category: getAchievementCategory(0).label,
+                  is_submitted: false
                 },
                 rtl_programs: [],
                 is_rtl_submitted: false,
-                self_claim_status: 'SUDAH_SELESAI',
+                self_claim_status: 'BELUM_DILAKSANAKAN',
                 self_claim_evidences: [],
-                self_claim_updated_score: 3,
+                self_claim_updated_score: 0,
                 is_self_claim_submitted: false,
-                auditor_eval_status: 'SUDAH_SELESAI',
+                auditor_eval_status: 'BELUM_DILAKSANAKAN',
                 auditor_eval_notes: '',
-                final_improvement_score: 3,
-                is_improvement_finalized: true,
+                final_improvement_score: 0,
+                is_improvement_finalized: false,
                 revision_history: []
               }
             ]
@@ -660,7 +649,8 @@ export default function App() {
   const [expandedStandards, setExpandedStandards] = useState<Record<number, boolean>>({
     1: true,
     2: true,
-    3: true
+    3: true,
+    4: true
   });
 
   // Bukti Dukung Inputs
