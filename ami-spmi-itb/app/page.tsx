@@ -1829,15 +1829,26 @@ export default function App() {
 
                       {roleMode === 'AUDITEE' && pengendalianStatus === 'PENGISIAN_RTL' && (
                         <div className="p-4 rounded-xl bg-sky-50/70 border border-sky-200 space-y-3">
+                          <div className="bg-white/80 border border-sky-200 rounded-lg p-2.5 text-[11px] text-slate-700 flex flex-wrap gap-x-4 gap-y-1">
+                            <span>
+                              <strong className="text-[#005AAB]">Jangka Pendek:</strong> 1 Tahun / sebelum AMI tahun depan
+                            </span>
+                            <span>
+                              <strong className="text-[#005AAB]">Jangka Menengah:</strong> 3 Tahun / sebelum AMI 3 tahun mendatang
+                            </span>
+                            <span>
+                              <strong className="text-[#005AAB]">Jangka Panjang:</strong> 5 Tahun / sebelum AMI 5 tahun mendatang
+                            </span>
+                          </div>
                           <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5">
                             <select
                               value={newRtlTerm}
                               onChange={(e) => setNewRtlTerm(e.target.value as typeof newRtlTerm)}
-                              className="md:col-span-3 text-xs font-bold border border-slate-300 rounded-lg px-2.5 py-2 bg-white"
+                              className="md:col-span-4 text-xs font-bold border border-slate-300 rounded-lg px-2.5 py-2 bg-white"
                             >
-                              <option value="PENDEK">Jangka Pendek</option>
-                              <option value="MENENGAH">Jangka Menengah</option>
-                              <option value="PANJANG">Jangka Panjang</option>
+                              <option value="PENDEK">Jangka Pendek (1 Thn / sebelum AMI thn depan)</option>
+                              <option value="MENENGAH">Jangka Menengah (3 Thn / sebelum AMI 3 thn mendatang)</option>
+                              <option value="PANJANG">Jangka Panjang (5 Thn / sebelum AMI 5 thn mendatang)</option>
                             </select>
                             <input
                               type="date"
@@ -1850,7 +1861,7 @@ export default function App() {
                               placeholder="Nama Penanggung Jawab (PIC)..."
                               value={newRtlPic}
                               onChange={(e) => setNewRtlPic(e.target.value)}
-                              className="md:col-span-6 text-xs border border-slate-300 rounded-lg px-2.5 py-2 bg-white"
+                              className="md:col-span-5 text-xs border border-slate-300 rounded-lg px-2.5 py-2 bg-white"
                             />
                           </div>
                           <div className="flex gap-2">
